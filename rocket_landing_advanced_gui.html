@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Advanced Rocket Landing Simulator - Mission Control</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0a0e27 100%);
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        /* Starfield Background */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Header - Mission Control Style */
+        .header {
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.8) 0%, rgba(20, 30, 60, 0.9) 50%, rgba(0, 0, 0, 0.8) 100%);
+            padding: 15px 30px;
+            border-bottom: 3px solid #00d4ff;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mission-status {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 8px 15px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 2px solid #00d4ff;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        /* Main Layout */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1800px;
+            margin: 20px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 350px 1fr 400px;
+            gap: 20px;
+        }
+
+        /* Control Panel - Left Side */
+        .control-panel {
+            background: rgba(15, 25, 50, 0.95);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            height: fit-content;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #00d4ff;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .parameter-group {
+            margin-bottom: 15px;
+        }
+
+        .parameter-label {
+            display: block;
+            font-size: 13px;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .parameter-input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            color: #00ff88;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .parameter-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+        }
+
+        .parameter-value {
+            display: inline-block;
+            margin-left: 10px;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        /* Buttons */
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: 2px solid;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0080ff);
+            border-color: #00d4ff;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 100, 100, 0.2);
+            border-color: #ff6464;
+            color: #ff6464;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 100, 100, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Center - Simulation Canvas */
+        .simulation-area {
+            background: rgba(15, 25, 50, 0.95);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        #simulationCanvas {
+            width: 100%;
+            height: 700px;
+            background: linear-gradient(180deg, #000814 0%, #001d3d 50%, #003566 100%);
+            border: 3px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            cursor: crosshair;
+            position: relative;
+        }
+
+        /* Telemetry - Right Side */
+        .telemetry-panel {
+            background: rgba(15, 25, 50, 0.95);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            height: fit-content;
+        }
+
+        .telemetry-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 4px solid #00d4ff;
+            border-radius: 5px;
+        }
+
+        .telemetry-label {
+            font-size: 12px;
+            color: #a0a0a0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .telemetry-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ff88;
+            margin-top: 5px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .telemetry-unit {
+            font-size: 14px;
+            color: #00d4ff;
+            margin-left: 5px;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            background: rgba(15, 25, 50, 0.95);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            height: 300px;
+            max-height: 300px;
+            overflow: hidden;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #00d4ff;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Controller Selection */
+        .controller-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .controller-option {
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .controller-option:hover {
+            border-color: #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .controller-option.active {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        /* Performance Metrics */
+        .performance-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .metric-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #a0a0a0;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #00ff88;
+            margin-top: 5px;
+        }
+
+        /* Success/Fail Indicator */
+        .result-banner {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 40px 60px;
+            border-radius: 20px;
+            font-size: 48px;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            text-align: center;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.8);
+            animation: slideIn 0.5s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translate(-50%, -70%); opacity: 0; }
+            to { transform: translate(-50%, -50%); opacity: 1; }
+        }
+
+        .result-success {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.9), rgba(0, 180, 100, 0.9));
+            border: 4px solid #00ff88;
+            color: #fff;
+        }
+
+        .result-crash {
+            background: linear-gradient(135deg, rgba(255, 50, 50, 0.9), rgba(180, 0, 0, 0.9));
+            border: 4px solid #ff3232;
+            color: #fff;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 212, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00d4ff;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #00d4ff;
+            border: 1px solid #00d4ff;
+            border-radius: 5px;
+            font-size: 11px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Starfield Background -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>
+            <span>🚀⬇️</span>
+            ROCKET LANDING SIMULATOR - EARTH DESCENT
+            <span style="font-size: 14px; opacity: 0.7;">Mission: Safe Landing</span>
+        </h1>
+        <div class="mission-status">
+            <div class="status-badge">
+                <div class="status-indicator" id="statusIndicator" style="background: #00ff88;"></div>
+                <span id="statusText">READY</span>
+            </div>
+            <div class="status-badge">
+                <span>⏱️</span>
+                <span id="missionTime">00.00s / 20.00s</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Left Panel - Controls -->
+        <div class="control-panel">
+            <div class="panel-title">🎛️ Mission Parameters</div>
+            
+            <!-- Controller Selection -->
+            <div class="parameter-group">
+                <label class="parameter-label">CONTROLLER TYPE</label>
+                <div class="controller-select">
+                    <div class="controller-option active" data-controller="pid" onclick="selectController('pid')">
+                        🎯 PID
+                    </div>
+                    <div class="controller-option" data-controller="bangbang" onclick="selectController('bangbang')">
+                        ⚡ Bang-Bang
+                    </div>
+                    <div class="controller-option" data-controller="ml" onclick="selectController('ml')">
+                        🤖 ML Neural Net
+                    </div>
+                </div>
+                <div id="mlInfo" style="display: none; margin-top: 10px; padding: 10px; background: rgba(255, 100, 255, 0.1); border: 1px solid rgba(255, 100, 255, 0.3); border-radius: 8px; font-size: 11px; color: #ff88ff;">
+                    🧠 Neural Network Active<br>
+                    Watch for pulsing thrust patterns!
+                </div>
+            </div>
+
+            <!-- Rocket Parameters -->
+            <div class="parameter-group tooltip" data-tooltip="Rocket mass in kilograms">
+                <label class="parameter-label">MASS (kg)</label>
+                <input type="range" id="massSlider" class="parameter-input" 
+                       min="500" max="5000" step="100" value="1000" 
+                       oninput="updateParameter('mass', this.value)">
+                <span class="parameter-value" id="massValue">1000</span>
+            </div>
+
+            <div class="parameter-group tooltip" data-tooltip="Gravitational acceleration">
+                <label class="parameter-label">GRAVITY (m/s²)</label>
+                <input type="range" id="gravitySlider" class="parameter-input" 
+                       min="1" max="25" step="0.1" value="9.81" 
+                       oninput="updateParameter('gravity', this.value)">
+                <span class="parameter-value" id="gravityValue">9.81</span>
+            </div>
+
+            <div class="parameter-group tooltip" data-tooltip="Maximum engine thrust">
+                <label class="parameter-label">MAX THRUST (kN)</label>
+                <input type="range" id="thrustSlider" class="parameter-input" 
+                       min="5" max="50" step="0.5" value="15" 
+                       oninput="updateParameter('thrust', this.value)">
+                <span class="parameter-value" id="thrustValue">15</span>
+            </div>
+
+            <div class="parameter-group tooltip" data-tooltip="Initial altitude above ground">
+                <label class="parameter-label">ALTITUDE (m)</label>
+                <input type="range" id="altitudeSlider" class="parameter-input" 
+                       min="100" max="10000" step="100" value="1000" 
+                       oninput="updateParameter('altitude', this.value)">
+                <span class="parameter-value" id="altitudeValue">1000</span>
+            </div>
+
+            <div class="parameter-group tooltip" data-tooltip="Initial velocity (negative = falling)">
+                <label class="parameter-label">VELOCITY (m/s)</label>
+                <input type="range" id="velocitySlider" class="parameter-input" 
+                       min="-200" max="0" step="1" value="-30" 
+                       oninput="updateParameter('velocity', this.value)">
+                <span class="parameter-value" id="velocityValue">-30</span>
+            </div>
+
+            <div class="parameter-group tooltip" data-tooltip="Target landing velocity">
+                <label class="parameter-label">TARGET V (m/s)</label>
+                <input type="range" id="targetSlider" class="parameter-input" 
+                       min="-5" max="-0.5" step="0.1" value="-2" 
+                       oninput="updateParameter('target', this.value)">
+                <span class="parameter-value" id="targetValue">-2.0</span>
+            </div>
+
+            <!-- PID Gains (shown only when PID selected) -->
+            <div id="pidGains" style="display: block;">
+                <div class="parameter-group">
+                    <label class="parameter-label">Kp (PROPORTIONAL)</label>
+                    <input type="range" id="kpSlider" class="parameter-input" 
+                           min="0" max="2000" step="10" value="500" 
+                           oninput="updateParameter('kp', this.value)">
+                    <span class="parameter-value" id="kpValue">500</span>
+                </div>
+                <div class="parameter-group">
+                    <label class="parameter-label">Ki (INTEGRAL)</label>
+                    <input type="range" id="kiSlider" class="parameter-input" 
+                           min="0" max="200" step="1" value="50" 
+                           oninput="updateParameter('ki', this.value)">
+                    <span class="parameter-value" id="kiValue">50</span>
+                </div>
+                <div class="parameter-group">
+                    <label class="parameter-label">Kd (DERIVATIVE)</label>
+                    <input type="range" id="kdSlider" class="parameter-input" 
+                           min="0" max="3000" step="10" value="1000" 
+                           oninput="updateParameter('kd', this.value)">
+                    <span class="parameter-value" id="kdValue">1000</span>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="startSimulation()">
+                    🚀 LAUNCH
+                </button>
+                <button class="btn btn-secondary" onclick="resetSimulation()">
+                    🔄 RESET
+                </button>
+            </div>
+
+            <!-- Presets -->
+            <div class="parameter-group" style="margin-top: 20px;">
+                <label class="parameter-label">QUICK PRESETS</label>
+                <select id="presetSelect" class="parameter-input" onchange="loadPreset(this.value)">
+                    <option value="">Select Preset...</option>
+                    <option value="earth">🌍 Earth Landing</option>
+                    <option value="moon">🌙 Moon Landing</option>
+                    <option value="mars">🔴 Mars Landing</option>
+                    <option value="heavy">🚀 Heavy Rocket</option>
+                    <option value="extreme">⚡ Extreme Challenge</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Center - Simulation Canvas -->
+        <div class="simulation-area">
+            <div class="panel-title">🎬 LIVE SIMULATION - DESCENDING TO EARTH ⬇️</div>
+            <div style="background: rgba(0, 212, 255, 0.1); border: 2px solid rgba(0, 212, 255, 0.3); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 12px;">
+                <strong>🎯 MISSION OBJECTIVE:</strong> Your rocket is falling from <span id="startAltitude">1000m</span> altitude. Use thrust to slow down and land softly on the blue landing pad below at <strong>-2 m/s</strong> or slower. Watch your fuel and time (20s max)!
+            </div>
+            <canvas id="simulationCanvas"></canvas>
+        </div>
+
+        <!-- Right Panel - Telemetry -->
+        <div class="telemetry-panel">
+            <div class="panel-title">📊 TELEMETRY - REAL-TIME DATA</div>
+            <div style="background: rgba(255, 200, 0, 0.1); border: 1px solid rgba(255, 200, 0, 0.3); border-radius: 8px; padding: 8px; margin-bottom: 10px; font-size: 11px; color: #ffcc00;">
+                💡 TIP: Negative velocity = falling down. Use thrust to slow your descent!
+            </div>
+            
+            <div class="telemetry-item">
+                <div class="telemetry-label">ALTITUDE</div>
+                <div class="telemetry-value" id="telAltitude">0.00<span class="telemetry-unit">m</span></div>
+            </div>
+
+            <div class="telemetry-item">
+                <div class="telemetry-label">VELOCITY</div>
+                <div class="telemetry-value" id="telVelocity">0.00<span class="telemetry-unit">m/s</span></div>
+            </div>
+
+            <div class="telemetry-item">
+                <div class="telemetry-label">ACCELERATION</div>
+                <div class="telemetry-value" id="telAcceleration">0.00<span class="telemetry-unit">m/s²</span></div>
+            </div>
+
+            <div class="telemetry-item">
+                <div class="telemetry-label">THRUST</div>
+                <div class="telemetry-value" id="telThrust">0.00<span class="telemetry-unit">kN</span></div>
+            </div>
+
+            <div class="telemetry-item">
+                <div class="telemetry-label">FUEL USED</div>
+                <div class="telemetry-value" id="telFuel">0.00<span class="telemetry-unit">kN·s</span></div>
+            </div>
+
+            <div class="panel-title" style="margin-top: 20px;">📈 PERFORMANCE</div>
+            <div class="performance-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Time</div>
+                    <div class="metric-value" id="perfTime">0.00s</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Efficiency</div>
+                    <div class="metric-value" id="perfEfficiency">0.0%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Precision</div>
+                    <div class="metric-value" id="perfPrecision">0.0%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Score</div>
+                    <div class="metric-value" id="perfScore">0/100</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="chart-container">
+                <div class="chart-title">📏 ALTITUDE PROFILE</div>
+                <div style="font-size: 11px; color: #88aacc; margin: -5px 0 5px 10px; font-style: italic;">
+                    Shows height above ground. Starts at 1000m, should smoothly decrease to 0m at landing.
+                </div>
+                <canvas id="altitudeChart" width="400" height="200"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">⚡ VELOCITY PROFILE</div>
+                <div style="font-size: 11px; color: #88aacc; margin: -5px 0 5px 10px; font-style: italic;">
+                    Falling speed (negative = down). Should curve from -30 m/s up to -2 m/s for soft landing.
+                </div>
+                <canvas id="velocityChart" width="400" height="200"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">🔥 THRUST CONTROL</div>
+                <div style="font-size: 11px; color: #88aacc; margin: -5px 0 5px 10px; font-style: italic;">
+                    Engine power over time. Higher = more thrust to slow down. Watch fuel efficiency!
+                </div>
+                <canvas id="thrustChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Banner -->
+    <div id="resultBanner" class="result-banner"></div>
+
+    <script>
+        // ============================================
+        // GLOBAL STATE
+        // ============================================
+        let simulation = {
+            running: false,
+            params: {
+                m: 1000,
+                g: 9.81,
+                T_max: 15000,
+                z0: 1000,
+                v0: -30,  // Slower initial descent for better control
+                target_velocity: -2.0,
+                controller: 'pid',
+                Kp: 3000,  // Very strong proportional gain for quick response
+                Ki: 400,   // Strong integral gain to eliminate error
+                Kd: 6000   // Very high derivative gain for smooth damping
+            },
+            state: {
+                t: 0,
+                z: 1000,
+                v: -50,
+                T: 0,
+                fuelUsed: 0,
+                integral: 0
+            },
+            history: {
+                time: [],
+                altitude: [],
+                velocity: [],
+                thrust: []
+            },
+            canvas: null,
+            ctx: null,
+            animationId: null
+        };
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        window.onload = function() {
+            initializeStarfield();
+            initializeCanvas();
+            initializeCharts();
+            updateAllDisplays();
+        };
+
+        // ============================================
+        // STARFIELD BACKGROUND WITH PARALLAX
+        // ============================================
+        let backgroundLayers = {
+            stars: [],
+            clouds: [],
+            distantClouds: [],
+            galaxies: [],
+            scrollOffset: 0
+        };
+
+        // Audio system
+        let audioContext = null;
+        let soundEffects = {
+            engineLoop: null,
+            engineGain: null,
+            isPlaying: false
+        };
+
+        function initializeStarfield() {
+            const canvas = document.getElementById('starfield');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            // Initialize Web Audio API
+            initializeAudio();
+
+            // Create star layers with different depths
+            backgroundLayers.stars = [];
+            for (let i = 0; i < 300; i++) {
+                backgroundLayers.stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 2 + 0.5,
+                    opacity: Math.random() * 0.8 + 0.2,
+                    speed: Math.random() * 0.5,
+                    depth: Math.random() * 3 // For parallax effect
+                });
+            }
+
+            // Create galaxies
+            backgroundLayers.galaxies = [];
+            for (let i = 0; i < 3; i++) {
+                backgroundLayers.galaxies.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height * 0.7,
+                    radius: 80 + Math.random() * 100,
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.001,
+                    opacity: 0.15 + Math.random() * 0.15,
+                    arms: 3 + Math.floor(Math.random() * 3),
+                    color: Math.random() > 0.5 ? 'rgba(100, 150, 255' : 'rgba(255, 150, 200'
+                });
+            }
+
+            // Create cloud layers - positioned HIGH in the sky
+            backgroundLayers.clouds = [];
+            for (let i = 0; i < 8; i++) {
+                backgroundLayers.clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: -canvas.height * 0.5 - Math.random() * canvas.height * 0.3, // High above
+                    width: 80 + Math.random() * 120,
+                    height: 30 + Math.random() * 40,
+                    opacity: 0.15 + Math.random() * 0.15,
+                    speed: 0.3 + Math.random() * 0.5
+                });
+            }
+
+            // Distant atmospheric clouds - HIGH above ground
+            backgroundLayers.distantClouds = [];
+            for (let i = 0; i < 5; i++) {
+                backgroundLayers.distantClouds.push({
+                    x: Math.random() * canvas.width,
+                    y: -canvas.height * 0.3 - Math.random() * canvas.height * 0.4, // High in sky
+                    width: 150 + Math.random() * 200,
+                    height: 40 + Math.random() * 60,
+                    opacity: 0.08 + Math.random() * 0.1
+                });
+            }
+
+            function animateStars() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw gradient atmosphere
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                gradient.addColorStop(0, 'rgba(10, 14, 39, 0)');
+                gradient.addColorStop(0.6, 'rgba(20, 40, 80, 0.1)');
+                gradient.addColorStop(1, 'rgba(40, 60, 100, 0.3)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw galaxies
+                backgroundLayers.galaxies.forEach(galaxy => {
+                    galaxy.rotation += galaxy.rotationSpeed;
+                    const parallaxY = galaxy.y - backgroundLayers.scrollOffset * 0.05;
+                    drawGalaxy(ctx, galaxy.x, parallaxY, galaxy);
+                });
+
+                // Draw distant clouds
+                backgroundLayers.distantClouds.forEach(cloud => {
+                    drawCloud(ctx, cloud.x, cloud.y - backgroundLayers.scrollOffset * 0.1, 
+                             cloud.width, cloud.height, cloud.opacity * 0.5);
+                });
+
+                // Draw stars with parallax
+                backgroundLayers.stars.forEach(star => {
+                    star.opacity += star.speed * 0.01;
+                    if (star.opacity > 1) star.opacity = 0.2;
+                    if (star.opacity < 0.2) star.opacity = 1;
+
+                    const parallaxY = star.y - backgroundLayers.scrollOffset * star.depth * 0.05;
+                    
+                    ctx.beginPath();
+                    ctx.arc(star.x, parallaxY, star.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
+                    ctx.fill();
+                    
+                    // Add twinkle effect
+                    if (Math.random() > 0.99) {
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = 'white';
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                    }
+                });
+
+                // Draw closer clouds with parallax
+                backgroundLayers.clouds.forEach(cloud => {
+                    cloud.x -= cloud.speed;
+                    if (cloud.x + cloud.width < 0) {
+                        cloud.x = canvas.width;
+                        cloud.y = -canvas.height * 0.5 - Math.random() * canvas.height * 0.3; // Keep high
+                    }
+                    
+                    const parallaxY = cloud.y - backgroundLayers.scrollOffset * 0.3;
+                    drawCloud(ctx, cloud.x, parallaxY, cloud.width, cloud.height, cloud.opacity);
+                });
+
+                requestAnimationFrame(animateStars);
+            }
+            animateStars();
+        }
+
+        function drawCloud(ctx, x, y, width, height, opacity) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0.5, opacity); // Minimum 50% opacity for visibility
+            
+            // Brighter cloud color
+            const gradient = ctx.createRadialGradient(x + width/2, y, 0, x + width/2, y, width/2);
+            gradient.addColorStop(0, 'rgba(200, 220, 240, 1)');
+            gradient.addColorStop(1, 'rgba(150, 180, 210, 0.8)');
+            ctx.fillStyle = gradient;
+            
+            // Draw fluffy cloud using multiple circles
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                const offsetX = (i - 2) * (width / 5);
+                const radius = height / 2 + Math.sin(i) * height * 0.2;
+                ctx.arc(x + width / 2 + offsetX, y, radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Add bright center for more visibility
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.beginPath();
+            ctx.arc(x + width / 2, y, height / 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawGalaxy(ctx, x, y, galaxy) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(galaxy.rotation);
+            
+            // Draw galaxy core
+            const coreGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, galaxy.radius * 0.3);
+            coreGradient.addColorStop(0, `${galaxy.color}, ${galaxy.opacity * 1.5})`);
+            coreGradient.addColorStop(0.5, `${galaxy.color}, ${galaxy.opacity * 0.8})`);
+            coreGradient.addColorStop(1, `${galaxy.color}, 0)`);
+            ctx.fillStyle = coreGradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, galaxy.radius * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw spiral arms
+            ctx.strokeStyle = `${galaxy.color}, ${galaxy.opacity})`;
+            ctx.lineWidth = 3;
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = galaxy.color + ', 0.8)';
+            
+            for (let arm = 0; arm < galaxy.arms; arm++) {
+                ctx.beginPath();
+                const armAngle = (Math.PI * 2 / galaxy.arms) * arm;
+                
+                for (let i = 0; i < 100; i++) {
+                    const t = i / 100;
+                    const angle = armAngle + t * Math.PI * 2;
+                    const radius = t * galaxy.radius;
+                    const spiralX = Math.cos(angle) * radius;
+                    const spiralY = Math.sin(angle) * radius;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(spiralX, spiralY);
+                    } else {
+                        ctx.lineTo(spiralX, spiralY);
+                    }
+                }
+                
+                ctx.globalAlpha = galaxy.opacity * 0.6;
+                ctx.stroke();
+            }
+            
+            // Add star clusters in arms
+            ctx.fillStyle = 'rgba(255, 255, 255, ' + (galaxy.opacity * 0.8) + ')';
+            for (let i = 0; i < 50; i++) {
+                const t = Math.random();
+                const arm = Math.floor(Math.random() * galaxy.arms);
+                const armAngle = (Math.PI * 2 / galaxy.arms) * arm;
+                const angle = armAngle + t * Math.PI * 2;
+                const radius = t * galaxy.radius * (0.3 + Math.random() * 0.7);
+                const starX = Math.cos(angle) * radius + (Math.random() - 0.5) * 10;
+                const starY = Math.sin(angle) * radius + (Math.random() - 0.5) * 10;
+                
+                ctx.beginPath();
+                ctx.arc(starX, starY, Math.random() * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        // ============================================
+        // AUDIO SYSTEM
+        // ============================================
+        function initializeAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create realistic rocket engine sound with multiple layers
+                const oscillator1 = audioContext.createOscillator();
+                const oscillator2 = audioContext.createOscillator();
+                const oscillator3 = audioContext.createOscillator();
+                const oscillator4 = audioContext.createOscillator();
+                
+                // Create gain nodes for volume control
+                soundEffects.engineGain = audioContext.createGain();
+                const masterGain = audioContext.createGain();
+                
+                // Layer 1: Deep sub-bass rumble (main engine)
+                oscillator1.type = 'sawtooth';
+                oscillator1.frequency.setValueAtTime(45, audioContext.currentTime);
+                const gain1 = audioContext.createGain();
+                gain1.gain.setValueAtTime(0.4, audioContext.currentTime);
+                oscillator1.connect(gain1);
+                gain1.connect(soundEffects.engineGain);
+                
+                // Layer 2: Mid-range roar (combustion)
+                oscillator2.type = 'sawtooth';
+                oscillator2.frequency.setValueAtTime(90, audioContext.currentTime);
+                const gain2 = audioContext.createGain();
+                gain2.gain.setValueAtTime(0.3, audioContext.currentTime);
+                oscillator2.connect(gain2);
+                gain2.connect(soundEffects.engineGain);
+                
+                // Layer 3: Higher harmonic (turbulence)
+                oscillator3.type = 'square';
+                oscillator3.frequency.setValueAtTime(180, audioContext.currentTime);
+                const gain3 = audioContext.createGain();
+                gain3.gain.setValueAtTime(0.15, audioContext.currentTime);
+                oscillator3.connect(gain3);
+                gain3.connect(soundEffects.engineGain);
+                
+                // Layer 4: Whistle/screech (high pressure)
+                oscillator4.type = 'sine';
+                oscillator4.frequency.setValueAtTime(300, audioContext.currentTime);
+                const gain4 = audioContext.createGain();
+                gain4.gain.setValueAtTime(0.08, audioContext.currentTime);
+                oscillator4.connect(gain4);
+                gain4.connect(soundEffects.engineGain);
+                
+                // Create white noise for realistic turbulence
+                const noiseBuffer = createNoiseBuffer();
+                const noiseSource = audioContext.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                noiseSource.loop = true;
+                
+                // Filter noise for realistic engine roar
+                const noiseFilter = audioContext.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(200, audioContext.currentTime);
+                noiseFilter.Q.setValueAtTime(0.5, audioContext.currentTime);
+                
+                const noiseGain = audioContext.createGain();
+                noiseGain.gain.setValueAtTime(0.25, audioContext.currentTime);
+                
+                noiseSource.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(soundEffects.engineGain);
+                
+                // Connect to output
+                soundEffects.engineGain.connect(masterGain);
+                masterGain.connect(audioContext.destination);
+                
+                // Set initial volume to 0
+                soundEffects.engineGain.gain.setValueAtTime(0, audioContext.currentTime);
+                masterGain.gain.setValueAtTime(0.8, audioContext.currentTime); // Loud but not overwhelming
+                
+                // Start all oscillators
+                oscillator1.start();
+                oscillator2.start();
+                oscillator3.start();
+                oscillator4.start();
+                noiseSource.start();
+                
+                soundEffects.engineLoop = { 
+                    oscillator1, oscillator2, oscillator3, oscillator4, 
+                    noiseSource, noiseFilter,
+                    gain1, gain2, gain3, gain4, noiseGain
+                };
+                
+            } catch (e) {
+                console.log('Audio context not supported:', e);
+            }
+        }
+
+        function createNoiseBuffer() {
+            const bufferSize = audioContext.sampleRate * 2;
+            const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+            const data = buffer.getChannelData(0);
+            
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            
+            return buffer;
+        }
+
+        function updateEngineSound(thrust) {
+            if (!audioContext || !soundEffects.engineGain) {
+                // Try to initialize audio if not ready
+                if (!audioContext) {
+                    try {
+                        initializeAudio();
+                    } catch (e) {
+                        return; // Audio not available
+                    }
+                }
+                if (!soundEffects.engineGain) return;
+            }
+            
+            // Resume audio context if suspended (browser autoplay policy)
+            if (audioContext.state === 'suspended') {
+                audioContext.resume().catch(e => console.log('Audio resume failed:', e));
+            }
+            
+            const thrustRatio = Math.max(0.1, Math.min(1, thrust / simulation.params.T_max)); // Min 10% for idle
+            const targetVolume = Math.max(0.4, thrustRatio * 0.9); // Always audible during flight
+            
+            // Smooth volume transition
+            const currentTime = audioContext.currentTime;
+            soundEffects.engineGain.gain.linearRampToValueAtTime(targetVolume, currentTime + 0.05);
+            
+            // Realistic frequency modulation based on thrust
+            if (soundEffects.engineLoop) {
+                // Main engine roar frequencies increase with thrust
+                const baseFreq = 45 + thrustRatio * 35; // 45-80 Hz
+                const midFreq = 90 + thrustRatio * 60;  // 90-150 Hz
+                const highFreq = 180 + thrustRatio * 120; // 180-300 Hz
+                const whistleFreq = 300 + thrustRatio * 200; // 300-500 Hz
+                
+                soundEffects.engineLoop.oscillator1.frequency.linearRampToValueAtTime(
+                    baseFreq, currentTime + 0.05
+                );
+                soundEffects.engineLoop.oscillator2.frequency.linearRampToValueAtTime(
+                    midFreq, currentTime + 0.05
+                );
+                soundEffects.engineLoop.oscillator3.frequency.linearRampToValueAtTime(
+                    highFreq, currentTime + 0.05
+                );
+                soundEffects.engineLoop.oscillator4.frequency.linearRampToValueAtTime(
+                    whistleFreq, currentTime + 0.05
+                );
+                
+                // Modulate noise filter for varying turbulence
+                if (soundEffects.engineLoop.noiseFilter) {
+                    const filterFreq = 150 + thrustRatio * 250; // 150-400 Hz
+                    soundEffects.engineLoop.noiseFilter.frequency.linearRampToValueAtTime(
+                        filterFreq, currentTime + 0.05
+                    );
+                }
+            }
+        }
+
+        function stopEngineSound() {
+            if (!audioContext || !soundEffects.engineGain) return;
+            
+            const currentTime = audioContext.currentTime;
+            soundEffects.engineGain.gain.linearRampToValueAtTime(0, currentTime + 0.3);
+        }
+
+        // ============================================
+        // CANVAS INITIALIZATION
+        // ============================================
+        function initializeCanvas() {
+            simulation.canvas = document.getElementById('simulationCanvas');
+            simulation.ctx = simulation.canvas.getContext('2d');
+            simulation.canvas.width = simulation.canvas.offsetWidth;
+            simulation.canvas.height = simulation.canvas.offsetHeight;
+            
+            drawInitialState();
+        }
+
+        function drawInitialState() {
+            const ctx = simulation.ctx;
+            const canvas = simulation.canvas;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Reset camera
+            cameraState.currentY = 0;
+            cameraState.targetY = 0;
+            cameraState.horizontalOffset = 0;
+            cameraState.horizontalVelocity = 0;
+            backgroundLayers.scrollOffset = 0;
+            
+            // Draw ground
+            drawGroundRealistic(ctx, canvas, 0, 0);
+            
+            // Draw rocket at initial position
+            const rocketY = canvas.height * 0.3;
+            const rocketX = canvas.width / 2;
+            drawRocketRealistic(ctx, rocketX, rocketY, 0, false, 0);
+            
+            // Draw info
+            drawInfo(ctx, canvas);
+            
+            // Draw initial altitude indicator
+            ctx.fillStyle = '#00ff88';
+            ctx.font = 'bold 14px Courier New';
+            ctx.fillText(`${simulation.params.z0}m`, rocketX - 120, rocketY);
+        }
+
+        // ============================================
+        // DRAWING FUNCTIONS
+        // ============================================
+        function drawGroundRealistic(ctx, canvas, groundBaseY, horizontalOffset = 0) {
+            // Ground position at the base level (will be transformed by camera)
+            const groundY = groundBaseY;
+            
+            // Sky/horizon gradient
+            const horizonY = groundY - 300;
+            const skyGradient = ctx.createLinearGradient(0, horizonY - 200, 0, horizonY);
+            skyGradient.addColorStop(0, '#1a2332');
+            skyGradient.addColorStop(1, '#2a3d5c');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, horizonY);
+            
+            // Distant mountains with depth
+            for (let layer = 0; layer < 3; layer++) {
+                const mountainScroll = (horizontalOffset * (0.1 + layer * 0.05)) % 200;
+                const mountainColor = ['#1a3050', '#2a4060', '#3a5070'][layer];
+                ctx.fillStyle = mountainColor;
+                
+                for (let i = -200; i < canvas.width + 200; i += 200) {
+                    ctx.beginPath();
+                    const baseY = horizonY + layer * 30;
+                    const peakHeight = 80 - layer * 20;
+                    ctx.moveTo(i + mountainScroll, baseY);
+                    ctx.lineTo(i + mountainScroll + 50, baseY - peakHeight);
+                    ctx.lineTo(i + mountainScroll + 100, baseY - peakHeight * 0.6);
+                    ctx.lineTo(i + mountainScroll + 150, baseY - peakHeight * 0.8);
+                    ctx.lineTo(i + mountainScroll + 200, baseY);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            
+            // Main terrain gradient
+            const terrainGradient = ctx.createLinearGradient(0, horizonY, 0, groundY + 100);
+            terrainGradient.addColorStop(0, '#1a3050');
+            terrainGradient.addColorStop(0.4, '#2a4a6a');
+            terrainGradient.addColorStop(0.7, '#2a5070');
+            terrainGradient.addColorStop(1, '#1a3555');
+            ctx.fillStyle = terrainGradient;
+            ctx.fillRect(0, horizonY, canvas.width, groundY - horizonY + 100);
+            
+            // Rolling hills with texture
+            const terrainScrollMedium = (horizontalOffset * 0.4) % 100;
+            ctx.fillStyle = '#1a4060';
+            for (let i = -200; i < canvas.width + 200; i += 100) {
+                const hillHeight = Math.sin((i + terrainScrollMedium) * 0.015) * 40;
+                ctx.beginPath();
+                ctx.moveTo(i + terrainScrollMedium, groundY - 100 + hillHeight);
+                ctx.quadraticCurveTo(
+                    i + terrainScrollMedium + 50, groundY - 130 + hillHeight,
+                    i + terrainScrollMedium + 100, groundY - 100 + hillHeight
+                );
+                ctx.lineTo(i + terrainScrollMedium + 100, groundY + 100);
+                ctx.lineTo(i + terrainScrollMedium, groundY + 100);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            // Ground layer with texture
+            ctx.fillStyle = '#0d2535';
+            ctx.fillRect(0, canvas.height - 60, canvas.width, 60);
+            
+            // Grass/vegetation patches
+            const vegScrollFast = (horizontalOffset * 0.9) % 30;
+            ctx.fillStyle = '#1a4a5a';
+            for (let i = -50; i < canvas.width + 50; i += 30) {
+                const patchHeight = 3 + Math.sin(i * 0.15) * 2;
+                ctx.fillRect(i + vegScrollFast, canvas.height - 60, 15, patchHeight);
+            }
+            
+            // Rocks and boulders
+            const rockScroll = (horizontalOffset * 0.7) % 80;
+            ctx.fillStyle = '#2a4555';
+            ctx.strokeStyle = '#1a3545';
+            ctx.lineWidth = 1;
+            for (let i = -100; i < canvas.width + 100; i += 80) {
+                const rockSize = 8 + Math.sin(i * 0.08) * 8;
+                const rockX = i + rockScroll;
+                const rockY = canvas.height - 60 - rockSize/2;
+                
+                // Draw rock as irregular polygon
+                ctx.beginPath();
+                for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 3) {
+                    const r = rockSize * (0.8 + Math.sin(angle * 3) * 0.2);
+                    const x = rockX + Math.cos(angle) * r;
+                    const y = rockY + Math.sin(angle) * r;
+                    if (angle === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            
+            // Craters
+            const craterScroll = (horizontalOffset * 0.6) % 120;
+            ctx.strokeStyle = '#0a1a25';
+            ctx.lineWidth = 2;
+            for (let i = -150; i < canvas.width + 150; i += 120) {
+                const craterSize = 15 + Math.sin(i * 0.05) * 10;
+                ctx.beginPath();
+                ctx.arc(i + craterScroll, canvas.height - 50, craterSize, 0, Math.PI, true);
+                ctx.stroke();
+            }
+            
+            // No landing pad - natural ground only
+        }
+
+        function drawRocket(ctx, x, y, thrust, isFlying) {
+            drawRocketRealistic(ctx, x, y, thrust, isFlying, 0);
+        }
+
+        function drawRocketRealistic(ctx, x, y, thrust, isFlying, tiltAngle) {
+            ctx.save();
+            ctx.translate(x, y + 30);
+            ctx.rotate(tiltAngle);
+            ctx.translate(-x, -(y + 30));
+            
+            // Deploy landing legs near ground (SpaceX style) - deploy early for alignment
+            const altitude = simulation.state.z;
+            const legsDeployed = altitude < 300; // Deploy earlier at 300m for stability
+            
+            // Shadow/glow effect
+            if (thrust > 0) {
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = 'rgba(255, 150, 0, 0.5)';
+            }
+            
+            // Rocket body with metallic gradient
+            const bodyGradient = ctx.createLinearGradient(x - 15, y, x + 15, y);
+            bodyGradient.addColorStop(0, '#b0b0b0');
+            bodyGradient.addColorStop(0.3, '#f0f0f0');
+            bodyGradient.addColorStop(0.7, '#f0f0f0');
+            bodyGradient.addColorStop(1, '#909090');
+            ctx.fillStyle = bodyGradient;
+            ctx.fillRect(x - 15, y, 30, 60);
+            
+            // Panel lines
+            ctx.strokeStyle = '#808080';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(x - 15, y + i * 15);
+                ctx.lineTo(x + 15, y + i * 15);
+                ctx.stroke();
+            }
+            
+            // Rocket nose
+            ctx.beginPath();
+            ctx.moveTo(x - 15, y);
+            ctx.lineTo(x, y - 20);
+            ctx.lineTo(x + 15, y);
+            ctx.closePath();
+            const noseGradient = ctx.createLinearGradient(x - 15, y - 20, x + 15, y);
+            noseGradient.addColorStop(0, '#ff8888');
+            noseGradient.addColorStop(0.5, '#ff4444');
+            noseGradient.addColorStop(1, '#cc2222');
+            ctx.fillStyle = noseGradient;
+            ctx.fill();
+            
+            // Window with reflection
+            ctx.beginPath();
+            ctx.arc(x, y + 20, 8, 0, Math.PI * 2);
+            const windowGradient = ctx.createRadialGradient(x - 2, y + 18, 2, x, y + 20, 8);
+            windowGradient.addColorStop(0, '#88ddff');
+            windowGradient.addColorStop(1, '#0066aa');
+            ctx.fillStyle = windowGradient;
+            ctx.fill();
+            
+            // Fins with shading
+            const finGradient = ctx.createLinearGradient(x - 25, y + 50, x - 15, y + 60);
+            finGradient.addColorStop(0, '#707070');
+            finGradient.addColorStop(1, '#a0a0a0');
+            ctx.fillStyle = finGradient;
+            
+            ctx.beginPath();
+            ctx.moveTo(x - 15, y + 50);
+            ctx.lineTo(x - 25, y + 60);
+            ctx.lineTo(x - 15, y + 60);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(x + 15, y + 50);
+            ctx.lineTo(x + 25, y + 60);
+            ctx.lineTo(x + 15, y + 60);
+            ctx.closePath();
+            ctx.fill();
+            
+            // SpaceX-style Grid Fins (4 corners)
+            ctx.fillStyle = '#505050';
+            ctx.strokeStyle = '#303030';
+            ctx.lineWidth = 1;
+            
+            // Top grid fins (left and right)
+            [-18, 18].forEach(offsetX => {
+                ctx.fillRect(x + offsetX, y + 10, 8, 2);
+                for (let i = 0; i < 3; i++) {
+                    ctx.strokeRect(x + offsetX + i * 2.5, y + 10, 2, 2);
+                }
+            });
+            
+            // Landing Legs (SpaceX Falcon 9 style) - Perfectly symmetric for simultaneous touchdown
+            if (legsDeployed) {
+                ctx.strokeStyle = '#d0d0d0';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                
+                // Calculate deployment progress for smooth animation
+                const deployProgress = Math.min(1, (300 - altitude) / 100);
+                const legSpread = 23 * deployProgress; // 0 to 23 pixels spread
+                
+                // Left leg - perfectly mirrored
+                ctx.beginPath();
+                ctx.moveTo(x - 12, y + 58);
+                ctx.lineTo(x - 12 - legSpread, y + 75); // Symmetric extension
+                ctx.stroke();
+                
+                // Left foot pad - same height as right
+                ctx.fillStyle = '#ffaa00';
+                ctx.fillRect(x - 17 - legSpread, y + 74, 10, 3);
+                
+                // Right leg - perfectly mirrored
+                ctx.beginPath();
+                ctx.moveTo(x + 12, y + 58);
+                ctx.lineTo(x + 12 + legSpread, y + 75); // Symmetric extension
+                ctx.stroke();
+                
+                // Right foot pad - same height as left
+                ctx.fillStyle = '#ffaa00';
+                ctx.fillRect(x + 7 + legSpread, y + 74, 10, 3);
+                
+                // Leg struts (cross bracing) - symmetric
+                ctx.strokeStyle = '#a0a0a0';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x - 12, y + 58);
+                ctx.lineTo(x - 12 - legSpread * 0.4, y + 66);
+                ctx.moveTo(x + 12, y + 58);
+                ctx.lineTo(x + 12 + legSpread * 0.4, y + 66);
+                ctx.stroke();
+            }
+            
+            // Engine nozzle
+            const engineGradient = ctx.createLinearGradient(x - 10, y + 60, x + 10, y + 60);
+            engineGradient.addColorStop(0, '#202020');
+            engineGradient.addColorStop(0.5, '#505050');
+            engineGradient.addColorStop(1, '#202020');
+            ctx.fillStyle = engineGradient;
+            ctx.fillRect(x - 10, y + 60, 20, 5);
+            
+            // Inner nozzle glow
+            if (thrust > 0) {
+                ctx.fillStyle = 'rgba(255, 200, 100, 0.8)';
+                ctx.fillRect(x - 8, y + 62, 16, 3);
+            }
+            
+            ctx.shadowBlur = 0;
+            ctx.restore();
+            
+            // Thrust flame effects - show whenever flying with any thrust
+            if (thrust > 0 && isFlying) {
+                drawThrustEffects(ctx, x, y, thrust, tiltAngle);
+            }
+        }
+
+        function drawThrustEffects(ctx, x, y, thrust, tiltAngle) {
+            const flameHeight = (thrust / simulation.params.T_max) * 100;
+            const flameWidth = 30;
+            const baseY = y + 65;
+            
+            ctx.save();
+            
+            // Shockwave ring
+            if (thrust > simulation.params.T_max * 0.7) {
+                ctx.beginPath();
+                ctx.arc(x, baseY, 35, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 200, 100, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // Outer flame (orange) with glow
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = 'rgba(255, 100, 0, 0.8)';
+            ctx.beginPath();
+            const randomFlicker = Math.random() * 0.15;
+            ctx.moveTo(x - flameWidth/2, baseY);
+            ctx.quadraticCurveTo(
+                x - flameWidth/4, baseY + flameHeight * (0.5 + randomFlicker),
+                x, baseY + flameHeight * (1 + randomFlicker)
+            );
+            ctx.quadraticCurveTo(
+                x + flameWidth/4, baseY + flameHeight * (0.5 + randomFlicker),
+                x + flameWidth/2, baseY
+            );
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255, 120, 0, 0.9)';
+            ctx.fill();
+            
+            // Middle flame (yellow)
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = 'rgba(255, 200, 0, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(x - flameWidth/3, baseY);
+            ctx.quadraticCurveTo(
+                x, baseY + flameHeight * 0.6,
+                x, baseY + flameHeight * 0.85
+            );
+            ctx.quadraticCurveTo(
+                x, baseY + flameHeight * 0.6,
+                x + flameWidth/3, baseY
+            );
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255, 220, 50, 0.95)';
+            ctx.fill();
+            
+            // Inner core (white-hot)
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = 'rgba(255, 255, 255, 1)';
+            ctx.beginPath();
+            ctx.moveTo(x - flameWidth/4, baseY + 5);
+            ctx.quadraticCurveTo(
+                x, baseY + flameHeight * 0.4,
+                x, baseY + flameHeight * 0.6
+            );
+            ctx.quadraticCurveTo(
+                x, baseY + flameHeight * 0.4,
+                x + flameWidth/4, baseY + 5
+            );
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.fill();
+            
+            ctx.shadowBlur = 0;
+            
+            // Animated particles
+            for (let i = 0; i < 25; i++) {
+                const particleAngle = (Math.random() - 0.5) * Math.PI * 0.4;
+                const particleSpeed = Math.random() * flameHeight * 0.8;
+                const particleX = x + Math.sin(particleAngle) * 20;
+                const particleY = baseY + Math.cos(particleAngle) * particleSpeed + Math.random() * 30;
+                const size = Math.random() * 4 + 1;
+                
+                ctx.beginPath();
+                ctx.arc(particleX, particleY, size, 0, Math.PI * 2);
+                const particleColor = Math.random() > 0.5 ? 
+                    `rgba(255, ${200 + Math.random() * 55}, 0, ${Math.random() * 0.8})` :
+                    `rgba(255, 255, ${200 + Math.random() * 55}, ${Math.random() * 0.6})`;
+                ctx.fillStyle = particleColor;
+                ctx.fill();
+            }
+            
+            // Heat distortion lines
+            ctx.strokeStyle = 'rgba(255, 150, 100, 0.2)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                const waveY = baseY + i * 20;
+                ctx.moveTo(x - 40, waveY);
+                ctx.quadraticCurveTo(x - 20, waveY + Math.sin(Date.now() * 0.01 + i) * 3, x, waveY);
+                ctx.quadraticCurveTo(x + 20, waveY - Math.sin(Date.now() * 0.01 + i) * 3, x + 40, waveY);
+                ctx.stroke();
+            }
+            
+            // Smoke trail
+            const smokeParticles = 15;
+            for (let i = 0; i < smokeParticles; i++) {
+                const smokeY = baseY + flameHeight + i * 15 + Math.random() * 10;
+                const smokeX = x + (Math.random() - 0.5) * (20 + i * 3);
+                const smokeSize = 5 + i * 2;
+                const smokeAlpha = (1 - i / smokeParticles) * 0.3;
+                
+                const smokeGradient = ctx.createRadialGradient(
+                    smokeX, smokeY, 0,
+                    smokeX, smokeY, smokeSize
+                );
+                smokeGradient.addColorStop(0, `rgba(80, 80, 80, ${smokeAlpha})`);
+                smokeGradient.addColorStop(1, 'rgba(40, 40, 40, 0)');
+                
+                ctx.fillStyle = smokeGradient;
+                ctx.beginPath();
+                ctx.arc(smokeX, smokeY, smokeSize, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Sparks/fire embers
+            for (let i = 0; i < 10; i++) {
+                const sparkAngle = Math.random() * Math.PI * 2;
+                const sparkDist = Math.random() * 50 + 20;
+                const sparkX = x + Math.cos(sparkAngle) * sparkDist;
+                const sparkY = baseY + Math.sin(sparkAngle) * sparkDist + Math.random() * flameHeight;
+                const sparkSize = Math.random() * 2 + 0.5;
+                
+                ctx.fillStyle = Math.random() > 0.5 ? 
+                    'rgba(255, 200, 0, ' + (Math.random() * 0.8) + ')' :
+                    'rgba(255, 100, 0, ' + (Math.random() * 0.6) + ')';
+                ctx.beginPath();
+                ctx.arc(sparkX, sparkY, sparkSize, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Add glow to some sparks
+                if (Math.random() > 0.7) {
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = 'rgba(255, 150, 0, 0.8)';
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+            
+            ctx.restore();
+        }
+
+
+        function drawInfo(ctx, canvas) {
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = '12px Courier New';
+            ctx.fillText(`Controller: ${simulation.params.controller.toUpperCase()}`, 10, 20);
+            ctx.fillText(`Mass: ${simulation.params.m} kg`, 10, 35);
+            ctx.fillText(`Gravity: ${simulation.params.g} m/s²`, 10, 50);
+            
+            // Add descent indicator
+            ctx.fillStyle = '#ffaa00';
+            ctx.font = 'bold 14px Courier New';
+            ctx.fillText('⬇️ DESCENDING TO EARTH ⬇️', canvas.width - 220, 20);
+            ctx.font = '11px Courier New';
+            ctx.fillText('Land on blue pad below!', canvas.width - 200, 38);
+        }
+
+        // ============================================
+        // CHART INITIALIZATION
+        // ============================================
+        let charts = {
+            altitude: null,
+            velocity: null,
+            thrust: null
+        };
+
+        function initializeCharts() {
+            const chartOptions = {
+                animation: { duration: 0 },
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(0, 212, 255, 0.1)' },
+                        ticks: { color: '#00d4ff' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(0, 212, 255, 0.1)' },
+                        ticks: { color: '#00d4ff' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            };
+
+            charts.altitude = new Chart(document.getElementById('altitudeChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Altitude',
+                        data: [],
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: chartOptions
+            });
+
+            charts.velocity = new Chart(document.getElementById('velocityChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Velocity',
+                        data: [],
+                        borderColor: '#00ff88',
+                        backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: chartOptions
+            });
+
+            charts.thrust = new Chart(document.getElementById('thrustChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Thrust',
+                        data: [],
+                        borderColor: '#ff6464',
+                        backgroundColor: 'rgba(255, 100, 100, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+
+        // ============================================
+        // CONTROLLER ALGORITHMS
+        // ============================================
+        function computePIDThrust(z, v, t, integral) {
+            // Optimized altitude-aware velocity targeting for perfect soft landing
+            let targetVelocity;
+            
+            if (z > 600) {
+                // High altitude: allow faster descent
+                targetVelocity = -15;
+            } else if (z > 400) {
+                // Mid-high altitude: start slowing down
+                targetVelocity = -10;
+            } else if (z > 200) {
+                // Mid altitude: moderate descent
+                targetVelocity = -7;
+            } else if (z > 100) {
+                // Low altitude: slow down significantly
+                targetVelocity = -4.5;
+            } else if (z > 50) {
+                // Very low: prepare for landing
+                targetVelocity = -3;
+            } else if (z > 20) {
+                // Final approach: gentle descent
+                targetVelocity = -2.2;
+            } else {
+                // Touch down: target safe landing velocity
+                targetVelocity = -1.8;
+            }
+            
+            const velocityError = v - targetVelocity;
+            
+            // Very strong altitude-based compensation near ground
+            let altitudeCompensation = 0;
+            if (z < 150) {
+                // Aggressive thrust increases dramatically near ground
+                altitudeCompensation = (150 - z) * 40; // Very strong effect
+            }
+            
+            // Emergency override 1: if falling too fast at mid-altitude
+            if (z < 100 && v < -15) {
+                return {
+                    thrust: simulation.params.T_max,
+                    integral: integral
+                };
+            }
+            
+            // Emergency override 2: if falling too fast near ground
+            if (z < 60 && v < -8) {
+                return {
+                    thrust: simulation.params.T_max,
+                    integral: integral
+                };
+            }
+            
+            // Emergency override 3: critical - very close to ground
+            if (z < 25 && v < -3.5) {
+                return {
+                    thrust: simulation.params.T_max * 0.95,
+                    integral: integral
+                };
+            }
+            
+            // Final approach safety: prevent hard landing
+            if (z < 10 && v < -2.5) {
+                return {
+                    thrust: simulation.params.T_max * 0.85,
+                    integral: integral
+                };
+            }
+            
+            // Derivative (current acceleration)
+            const acceleration = -simulation.params.g + simulation.state.T / simulation.params.m;
+            
+            // Update integral with anti-windup
+            integral += velocityError * 0.01;
+            integral = Math.max(-200, Math.min(200, integral)); // Prevent windup
+            
+            // Enhanced PID with altitude-based thrust
+            const T = simulation.params.Kp * velocityError + 
+                     simulation.params.Ki * integral + 
+                     simulation.params.Kd * acceleration +
+                     altitudeCompensation;
+            
+            return {
+                thrust: Math.max(0, Math.min(simulation.params.T_max, T)),
+                integral: integral
+            };
+        }
+
+        function computeBangBangThrust(z, v) {
+            // Altitude-aware bang-bang control
+            let threshold;
+            
+            if (z > 500) {
+                threshold = -25; // Allow fast fall at high altitude
+            } else if (z > 200) {
+                threshold = -15; // Moderate speed
+            } else if (z > 100) {
+                threshold = -10; // Slow down significantly
+            } else if (z > 50) {
+                threshold = -6; // Very slow
+            } else {
+                threshold = -3; // Final approach
+            }
+            
+            // Full thrust if too fast
+            if (v < threshold) {
+                return simulation.params.T_max;
+            }
+            
+            // Soft landing mode in final meters
+            if (z < 30 && v < -2.5) {
+                return simulation.params.T_max * 0.6;
+            }
+            
+            return 0;
+        }
+
+        function computeMLThrust(z, v, t) {
+            // Enhanced neural network simulation with more visible behavior
+            // Input: [normalized_z, normalized_v, normalized_t]
+            const z_norm = z / simulation.params.z0;
+            const v_norm = Math.abs(v) / 100; // Normalize velocity
+            const t_norm = Math.min(t / 15, 1);
+            
+            // Improved weights for more dynamic thrust control
+            const w1 = [
+                [1.2, -1.5, 0.4],  // Neuron 1: sensitive to altitude and velocity
+                [0.9, 0.8, -0.7],  // Neuron 2: time and velocity balancing
+                [-0.6, 1.3, 0.6]   // Neuron 3: altitude focus
+            ];
+            const b1 = [0.2, -0.3, 0.1];
+            let h = [0, 0, 0];
+            
+            // Hidden layer with ReLU-like activation
+            for (let i = 0; i < 3; i++) {
+                const activation = w1[i][0] * z_norm + 
+                                  w1[i][1] * v_norm + 
+                                  w1[i][2] * t_norm + 
+                                  b1[i];
+                h[i] = Math.max(0, Math.tanh(activation)); // ReLU + tanh hybrid
+            }
+            
+            // Output layer with stronger weights
+            const w2 = [1.2, -0.9, 1.0];
+            const b2 = 0.3;
+            const output = w2[0] * h[0] + w2[1] * h[1] + w2[2] * h[2] + b2;
+            
+            // Sigmoid-like output with boosted response
+            const thrust_normalized = 1 / (1 + Math.exp(-output * 2));
+            
+            // Add pulsing behavior for visibility (slight modulation)
+            const pulseFactor = 1 + Math.sin(t * 3) * 0.15;
+            
+            return thrust_normalized * simulation.params.T_max * pulseFactor;
+        }
+
+        // ============================================
+        // SIMULATION ENGINE (RK4)
+        // ============================================
+        function rk4Step(t, y, dt, thrustFunc) {
+            function derivatives(t, y) {
+                const [z, v] = y;
+                const T = thrustFunc(z, v, t);
+                const dz = v;
+                const dv = -simulation.params.g + T / simulation.params.m;
+                return [dz, dv];
+            }
+            
+            const k1 = derivatives(t, y);
+            const k2 = derivatives(t + dt/2, [y[0] + k1[0]*dt/2, y[1] + k1[1]*dt/2]);
+            const k3 = derivatives(t + dt/2, [y[0] + k2[0]*dt/2, y[1] + k2[1]*dt/2]);
+            const k4 = derivatives(t + dt, [y[0] + k3[0]*dt, y[1] + k3[1]*dt]);
+            
+            const dz = (k1[0] + 2*k2[0] + 2*k3[0] + k4[0]) / 6;
+            const dv = (k1[1] + 2*k2[1] + 2*k3[1] + k4[1]) / 6;
+            
+            return [y[0] + dz*dt, y[1] + dv*dt];
+        }
+
+        // ============================================
+        // SIMULATION CONTROL
+        // ============================================
+        function startSimulation() {
+            if (simulation.running) return;
+            
+            // Initialize audio if not already done (user gesture required)
+            if (!audioContext) {
+                initializeAudio();
+            }
+            
+            // Force audio context to resume SYNCHRONOUSLY (browser autoplay policy)
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume().then(() => {
+                    console.log('Audio activated - rocket sounds ready!');
+                    // Immediately start engine sound at low volume
+                    if (soundEffects.engineGain) {
+                        soundEffects.engineGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    }
+                }).catch(e => console.log('Audio activation failed:', e));
+            } else if (audioContext && soundEffects.engineGain) {
+                // Audio already active, start sound immediately
+                soundEffects.engineGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            }
+            
+            simulation.running = true;
+            simulation.state = {
+                t: 0,
+                z: simulation.params.z0,
+                v: simulation.params.v0,
+                T: 0,
+                fuelUsed: 0,
+                integral: 0
+            };
+            simulation.history = {
+                time: [],
+                altitude: [],
+                velocity: [],
+                thrust: []
+            };
+            
+            document.getElementById('statusText').textContent = 'ACTIVE';
+            document.getElementById('statusIndicator').style.background = '#ffaa00';
+            
+            runSimulation();
+        }
+
+        function runSimulation() {
+            const dt = 0.01; // 10ms timestep
+            const maxTime = 20; // Animation duration: 15-20 seconds (hard limit)
+            
+            function step() {
+                // Check if simulation should end BEFORE computing next step
+                if (!simulation.running || simulation.state.t >= maxTime) {
+                    endSimulation();
+                    return;
+                }
+                
+                // Compute thrust based on controller
+                let thrust;
+                if (simulation.params.controller === 'pid') {
+                    const result = computePIDThrust(
+                        simulation.state.z,
+                        simulation.state.v,
+                        simulation.state.t,
+                        simulation.state.integral
+                    );
+                    thrust = result.thrust;
+                    simulation.state.integral = result.integral;
+                } else if (simulation.params.controller === 'bangbang') {
+                    thrust = computeBangBangThrust(simulation.state.z, simulation.state.v);
+                } else if (simulation.params.controller === 'ml') {
+                    thrust = computeMLThrust(simulation.state.z, simulation.state.v, simulation.state.t);
+                }
+                
+                // Update thrust and accumulate fuel
+                simulation.state.T = thrust;
+                simulation.state.fuelUsed += thrust * dt;
+                
+                // Debug: Log every 1 second
+                if (Math.floor(simulation.state.t) !== Math.floor(simulation.state.t + dt)) {
+                    console.log(`t=${simulation.state.t.toFixed(1)}s, Thrust=${(thrust/1000).toFixed(2)}kN, Fuel=${(simulation.state.fuelUsed/1000).toFixed(2)}kN·s`);
+                }
+                
+                // RK4 integration
+                const thrustFunc = (z, v, t) => simulation.state.T;
+                const [newZ, newV] = rk4Step(
+                    simulation.state.t,
+                    [simulation.state.z, simulation.state.v],
+                    dt,
+                    thrustFunc
+                );
+                
+                // Check if rocket legs would touch ground in this step
+                // Legs deploy at 300m and extend ~17 units below rocket body
+                const legLength = 17; // Distance from rocket bottom to leg footpads
+                const legsDeployed = simulation.state.z < 300; // Legs deploy at 300m
+                
+                // When legs are deployed, they touch ground first
+                const touchdownAltitude = legsDeployed ? legLength : 0;
+                
+                if (newZ <= touchdownAltitude) {
+                    // Landing legs have touched the ground - STOP COMPLETELY
+                    simulation.state.z = touchdownAltitude;
+                    simulation.state.v = 0; // STOP all motion when legs touch ground
+                    simulation.state.T = 0; // Cut engines
+                    simulation.state.t += dt;
+                    
+                    // Record final state
+                    simulation.history.time.push(simulation.state.t);
+                    simulation.history.altitude.push(touchdownAltitude);
+                    simulation.history.velocity.push(0); // Zero velocity on touchdown
+                    simulation.history.thrust.push(0);
+                    
+                    // Update displays one last time
+                    updateTelemetry();
+                    updateCharts();
+                    drawSimulation();
+                    
+                    // End simulation
+                    endSimulation();
+                    return;
+                }
+                
+                // Continue normal flight
+                simulation.state.z = newZ;
+                simulation.state.v = newV;
+                simulation.state.t += dt;
+                
+                // Record history (every 10 steps = 0.1s)
+                if (simulation.history.time.length === 0 || 
+                    simulation.state.t - simulation.history.time[simulation.history.time.length - 1] >= 0.1) {
+                    simulation.history.time.push(simulation.state.t);
+                    simulation.history.altitude.push(simulation.state.z);
+                    simulation.history.velocity.push(simulation.state.v);
+                    simulation.history.thrust.push(simulation.state.T / 1000);
+                }
+                
+                // Update displays
+                updateTelemetry();
+                updateCharts();
+                drawSimulation();
+                
+                // Update engine sound
+                updateEngineSound(simulation.state.T);
+                
+                simulation.animationId = requestAnimationFrame(step);
+            }
+            
+            step();
+        }
+
+        function endSimulation() {
+            simulation.running = false;
+            if (simulation.animationId) {
+                cancelAnimationFrame(simulation.animationId);
+            }
+            
+            // Stop engine sound
+            stopEngineSound();
+            
+            const landingVelocity = simulation.state.v;
+            const targetVelocity = simulation.params.target_velocity;
+            const tolerance = 2.0; // More forgiving tolerance (within 4 m/s range)
+            
+            // Check if landing is within acceptable range
+            const velocityDiff = Math.abs(landingVelocity - targetVelocity);
+            const success = velocityDiff <= tolerance;
+            
+            // Provide detailed feedback
+            let statusMsg = success ? 'SUCCESS' : 'CRASHED';
+            if (success && velocityDiff < 0.5) {
+                statusMsg = 'PERFECT!';
+            } else if (success && velocityDiff < 1.0) {
+                statusMsg = 'EXCELLENT';
+            } else if (success) {
+                statusMsg = 'SUCCESS';
+            } else if (landingVelocity < -10) {
+                statusMsg = 'TOO FAST!';
+            } else if (landingVelocity > 0) {
+                statusMsg = 'BOUNCED!';
+            }
+            
+            document.getElementById('statusText').textContent = statusMsg;
+            document.getElementById('statusIndicator').style.background = success ? '#00ff88' : '#ff3232';
+            
+            showResultBanner(success, landingVelocity);
+            updatePerformanceMetrics(success, landingVelocity);
+        }
+
+        function resetSimulation() {
+            simulation.running = false;
+            if (simulation.animationId) {
+                cancelAnimationFrame(simulation.animationId);
+            }
+            
+            // Stop engine sound
+            stopEngineSound();
+            
+            simulation.state = {
+                t: 0,
+                z: simulation.params.z0,
+                v: simulation.params.v0,
+                T: 0,
+                fuelUsed: 0,
+                integral: 0
+            };
+            simulation.history = {
+                time: [],
+                altitude: [],
+                velocity: [],
+                thrust: []
+            };
+            
+            document.getElementById('statusText').textContent = 'READY';
+            document.getElementById('statusIndicator').style.background = '#00ff88';
+            document.getElementById('resultBanner').style.display = 'none';
+            
+            // Reset mission time display
+            const timeElement = document.getElementById('missionTime');
+            timeElement.textContent = '00.00s / 20.00s';
+            timeElement.style.color = '#00d4ff';
+            
+            updateAllDisplays();
+            drawInitialState();
+        }
+
+        // ============================================
+        // VISUALIZATION UPDATES - REALISTIC CAMERA
+        // ============================================
+        let cameraState = {
+            targetY: 0,
+            currentY: 0,
+            shake: 0,
+            zoom: 1,
+            horizontalOffset: 0,
+            horizontalVelocity: 0
+        };
+
+        function drawSimulation() {
+            const ctx = simulation.ctx;
+            const canvas = simulation.canvas;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Calculate rocket position in world space
+            const rocketX = canvas.width / 2;
+            
+            // Water/ground surface position
+            const waterSurfaceY = canvas.height - 60; // Water surface level
+            
+            // Rocket position based on altitude - moves DOWN as it descends
+            const maxAltitude = simulation.params.z0;
+            const currentAltitude = simulation.state.z;
+            
+            // Scale altitude to fit in visible area above water
+            const availableHeight = waterSurfaceY - 100; // Space above water surface
+            const altitudeScale = availableHeight / maxAltitude;
+            
+            // Rocket body is ~60 pixels tall, adjust so bottom aligns with water at z=0
+            const rocketHeight = 60; // Rocket body height
+            const legExtension = 17; // Additional height when legs deployed
+            
+            // When altitude = 0 (or leg height), rocket bottom should be at water surface
+            // Rocket Y position is at CENTER, so we need to account for half the rocket height
+            const rocketScreenY = waterSurfaceY - (currentAltitude * altitudeScale) - rocketHeight/2;
+            
+            const groundY = waterSurfaceY;
+            
+            // Horizontal motion parallax (simulate movement through space)
+            const velocityEffect = simulation.state.v * 0.5;
+            cameraState.horizontalVelocity += (velocityEffect - cameraState.horizontalVelocity) * 0.1;
+            cameraState.horizontalOffset += cameraState.horizontalVelocity * 0.01;
+            
+            // Camera shake based on thrust
+            const thrustIntensity = simulation.state.T / simulation.params.T_max;
+            cameraState.shake = thrustIntensity * 3 * (Math.random() - 0.5);
+            
+            // Update background scroll for parallax (based on rocket position)
+            backgroundLayers.scrollOffset = (maxAltitude - currentAltitude) * 0.3;
+            
+            // Draw atmospheric layers based on altitude
+            drawAtmosphere(ctx, canvas, currentAltitude, maxAltitude);
+            
+            // Draw ground at fixed position (no transform needed)
+            drawGroundRealistic(ctx, canvas, groundY, cameraState.horizontalOffset);
+            
+            // Rocket screen position - moves down as altitude decreases
+            // Add camera shake to rocket position only
+            
+            // Draw rocket with automatic vertical alignment near ground
+            // Gradually reduce tilt as rocket approaches landing
+            let tiltAngle = Math.atan2(simulation.state.v, 100) * 0.3;
+            
+            // Force vertical alignment below 100m for realistic landing
+            if (currentAltitude < 100) {
+                // Progressively straighten: at 100m full tilt, at 0m no tilt
+                const straighteningFactor = currentAltitude / 100;
+                tiltAngle *= straighteningFactor;
+            }
+            
+            // Below 30m, rocket must be perfectly vertical
+            if (currentAltitude < 30) {
+                tiltAngle = 0; // Completely vertical for landing
+            }
+            
+            const shakeX = rocketX + cameraState.shake;
+            drawRocketRealistic(ctx, shakeX, rocketScreenY, simulation.state.T, true, tiltAngle);
+            
+            // Draw velocity trail
+            drawVelocityTrail(ctx, shakeX, rocketScreenY);
+            
+            // ALWAYS draw thrust effects during active simulation
+            // Fire should be visible from launch to landing
+            if (simulation.running) {
+                // Always draw fire during simulation, intensity scales with thrust
+                const effectiveThrust = Math.max(100, simulation.state.T); // Minimum visible fire
+                drawThrustEffects(ctx, shakeX, rocketScreenY, effectiveThrust, tiltAngle);
+            }
+            
+            // Draw HUD overlay (not affected by camera)
+            drawHUD(ctx, canvas, currentAltitude, rocketX, rocketScreenY);
+        }
+
+        function drawAtmosphere(ctx, canvas, altitude, maxAltitude) {
+            const atmosphereOpacity = Math.min(1, altitude / (maxAltitude * 0.5));
+            
+            // Sky gradient - fills entire visible area
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, `rgba(5, 10, 30, ${0.5 * atmosphereOpacity})`);
+            gradient.addColorStop(0.5, `rgba(15, 25, 60, ${0.3 * atmosphereOpacity})`);
+            gradient.addColorStop(1, `rgba(25, 40, 80, ${0.1 * atmosphereOpacity})`);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, -500, canvas.width, canvas.height + 1000);
+            
+            // Draw galaxies in the background
+            if (backgroundLayers.galaxies && backgroundLayers.galaxies.length > 0) {
+                ctx.save();
+                backgroundLayers.galaxies.forEach(galaxy => {
+                    // Update rotation
+                    galaxy.rotation += galaxy.rotationSpeed;
+                    
+                    // Calculate parallax position (move down as rocket descends)
+                    const parallaxY = galaxy.y + backgroundLayers.scrollOffset * 0.08;
+                    
+                    // Only draw if visible
+                    if (parallaxY > -galaxy.radius && parallaxY < canvas.height + galaxy.radius) {
+                        drawGalaxy(ctx, galaxy.x, parallaxY, galaxy);
+                    }
+                });
+                ctx.restore();
+            }
+            
+            // Draw distant stars
+            if (backgroundLayers.stars && backgroundLayers.stars.length > 0) {
+                ctx.save();
+                backgroundLayers.stars.forEach(star => {
+                    const parallaxY = star.y + backgroundLayers.scrollOffset * star.depth * 0.06;
+                    
+                    // Only draw if visible
+                    if (parallaxY > -50 && parallaxY < canvas.height + 200) {
+                        ctx.beginPath();
+                        ctx.arc(star.x, parallaxY, star.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity * 0.7})`;
+                        ctx.fill();
+                        
+                        // Occasional twinkle
+                        if (Math.random() > 0.98) {
+                            ctx.shadowBlur = 8;
+                            ctx.shadowColor = 'white';
+                            ctx.fill();
+                            ctx.shadowBlur = 0;
+                        }
+                    }
+                });
+                ctx.restore();
+            }
+            
+            // Draw clouds with altitude-based visibility (more visible near landing)
+            if (backgroundLayers.clouds && backgroundLayers.clouds.length > 0) {
+                ctx.save();
+                backgroundLayers.clouds.forEach(cloud => {
+                    const parallaxY = cloud.y + backgroundLayers.scrollOffset * 0.3;
+                    
+                    // Increase cloud opacity as altitude decreases (approaching ground)
+                    const landingProximity = 1 - (altitude / maxAltitude);
+                    const enhancedOpacity = Math.min(0.9, cloud.opacity + landingProximity * 0.5);
+                    
+                    // Draw clouds if visible
+                    if (parallaxY > -100 && parallaxY < canvas.height + 200) {
+                        drawCloud(ctx, cloud.x, parallaxY, cloud.width, cloud.height, enhancedOpacity);
+                    }
+                });
+                ctx.restore();
+            }
+        }
+
+        function drawAltitudeGrid(ctx, canvas, altitude, maxAltitude, rocketX, rocketY, horizontalOffset = 0) {
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.15)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            
+            // Horizontal grid lines every 200m with parallax scrolling
+            const gridScroll = (horizontalOffset * 0.2) % 100; // Slow parallax for grid
+            for (let h = 0; h <= maxAltitude; h += 200) {
+                const progress = h / maxAltitude;
+                const y = (canvas.height - 100) + (1 - progress) * canvas.height;
+                
+                ctx.beginPath();
+                // Create dashed lines that scroll horizontally
+                for (let x = -100 + gridScroll; x < canvas.width + 100; x += 20) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + 10, y);
+                }
+                ctx.stroke();
+                
+                // Labels (static)
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.5)';
+                ctx.font = '10px Courier New';
+                ctx.fillText(`${h}m`, 10, y - 5);
+            }
+            
+            ctx.setLineDash([]);
+            
+            // Current altitude indicator
+            ctx.strokeStyle = 'rgba(0, 255, 136, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rocketX - 60, rocketY);
+            ctx.lineTo(rocketX - 30, rocketY);
+            ctx.stroke();
+            
+            ctx.fillStyle = '#00ff88';
+            ctx.font = 'bold 14px Courier New';
+            ctx.fillText(`${altitude.toFixed(0)}m`, rocketX - 120, rocketY + 5);
+        }
+
+        function drawVelocityTrail(ctx, x, y) {
+            if (!simulation.history.altitude.length) return;
+            
+            const trailLength = Math.min(20, simulation.history.altitude.length);
+            ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let i = 0; i < trailLength; i++) {
+                const alpha = (1 - i / trailLength) * 0.5;
+                const offsetY = i * 8;
+                ctx.globalAlpha = alpha;
+                ctx.arc(x, y + offsetY, 2, 0, Math.PI * 2);
+            }
+            
+            ctx.globalAlpha = 1;
+            ctx.fill();
+        }
+
+        function drawHUD(ctx, canvas, altitude, rocketX, rocketY) {
+            // Crosshair on rocket
+            ctx.strokeStyle = 'rgba(0, 255, 136, 0.6)';
+            ctx.lineWidth = 1;
+            const crosshairSize = 40;
+            
+            ctx.beginPath();
+            ctx.moveTo(rocketX - crosshairSize, rocketY);
+            ctx.lineTo(rocketX - 15, rocketY);
+            ctx.moveTo(rocketX + crosshairSize, rocketY);
+            ctx.lineTo(rocketX + 15, rocketY);
+            ctx.moveTo(rocketX, rocketY - crosshairSize);
+            ctx.lineTo(rocketX, rocketY - 25);
+            ctx.moveTo(rocketX, rocketY + crosshairSize);
+            ctx.lineTo(rocketX, rocketY + 70);
+            ctx.stroke();
+            
+            // Velocity vector indicator
+            const velocityScale = 2;
+            const velocityVectorY = simulation.state.v * velocityScale;
+            ctx.strokeStyle = simulation.state.v < -5 ? '#ff3232' : '#00ff88';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rocketX + 50, rocketY);
+            ctx.lineTo(rocketX + 50, rocketY + velocityVectorY);
+            ctx.stroke();
+            
+            // Arrow
+            if (Math.abs(velocityVectorY) > 5) {
+                ctx.beginPath();
+                const arrowY = rocketY + velocityVectorY;
+                ctx.moveTo(rocketX + 50, arrowY);
+                ctx.lineTo(rocketX + 45, arrowY - Math.sign(velocityVectorY) * 5);
+                ctx.lineTo(rocketX + 55, arrowY - Math.sign(velocityVectorY) * 5);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        function updateTelemetry() {
+            // Make sure simulation state exists
+            if (!simulation.state) return;
+            
+            document.getElementById('telAltitude').innerHTML = 
+                `${simulation.state.z.toFixed(2)}<span class="telemetry-unit">m</span>`;
+            document.getElementById('telVelocity').innerHTML = 
+                `${simulation.state.v.toFixed(2)}<span class="telemetry-unit">m/s</span>`;
+            
+            const acceleration = -simulation.params.g + simulation.state.T / simulation.params.m;
+            document.getElementById('telAcceleration').innerHTML = 
+                `${acceleration.toFixed(2)}<span class="telemetry-unit">m/s²</span>`;
+            document.getElementById('telThrust').innerHTML = 
+                `${(simulation.state.T / 1000).toFixed(2)}<span class="telemetry-unit">kN</span>`;
+            document.getElementById('telFuel').innerHTML = 
+                `${(simulation.state.fuelUsed / 1000).toFixed(2)}<span class="telemetry-unit">kN·s</span>`;
+            
+            // Update mission time with max limit and color warning
+            const timeRemaining = 20 - simulation.state.t;
+            const timeDisplay = `${simulation.state.t.toFixed(2)}s / 20.00s`;
+            const timeElement = document.getElementById('missionTime');
+            timeElement.textContent = timeDisplay;
+            
+            // Change color if running out of time
+            if (simulation.state.t >= 18) {
+                timeElement.style.color = '#ff3232'; // Red warning
+            } else if (simulation.state.t >= 15) {
+                timeElement.style.color = '#ffaa00'; // Orange warning
+            } else {
+                timeElement.style.color = '#00d4ff'; // Normal blue
+            }
+            
+            document.getElementById('perfTime').textContent = 
+                `${simulation.state.t.toFixed(2)}s`;
+        }
+
+        function updateCharts() {
+            if (simulation.history.time.length === 0) return;
+            
+            const maxPoints = 100;
+            const startIdx = Math.max(0, simulation.history.time.length - maxPoints);
+            
+            charts.altitude.data.labels = simulation.history.time.slice(startIdx).map(t => t.toFixed(1));
+            charts.altitude.data.datasets[0].data = simulation.history.altitude.slice(startIdx);
+            charts.altitude.update();
+            
+            charts.velocity.data.labels = simulation.history.time.slice(startIdx).map(t => t.toFixed(1));
+            charts.velocity.data.datasets[0].data = simulation.history.velocity.slice(startIdx);
+            charts.velocity.update();
+            
+            charts.thrust.data.labels = simulation.history.time.slice(startIdx).map(t => t.toFixed(1));
+            charts.thrust.data.datasets[0].data = simulation.history.thrust.slice(startIdx);
+            charts.thrust.update();
+        }
+
+        function showResultBanner(success, landingVelocity) {
+            const banner = document.getElementById('resultBanner');
+            banner.className = `result-banner ${success ? 'result-success' : 'result-crash'}`;
+            banner.innerHTML = success ? 
+                `✅ LANDING SUCCESS<br><span style="font-size: 24px;">Velocity: ${landingVelocity.toFixed(2)} m/s</span>` :
+                `❌ CRASH<br><span style="font-size: 24px;">Velocity: ${landingVelocity.toFixed(2)} m/s</span>`;
+            banner.style.display = 'block';
+            
+            setTimeout(() => {
+                banner.style.display = 'none';
+            }, 5000);
+        }
+
+        function updatePerformanceMetrics(success, landingVelocity) {
+            // Calculate efficiency (lower fuel usage = higher efficiency)
+            const maxFuel = simulation.params.T_max * 20; // Maximum possible fuel
+            const efficiency = Math.max(0, Math.min(100, (1 - simulation.state.fuelUsed / maxFuel) * 100));
+            document.getElementById('perfEfficiency').textContent = 
+                `${efficiency.toFixed(1)}%`;
+            
+            // Calculate precision (how close to target velocity)
+            const velocityError = Math.abs(landingVelocity - simulation.params.target_velocity);
+            const precision = Math.max(0, Math.min(100, 100 - velocityError * 50));
+            document.getElementById('perfPrecision').textContent = 
+                `${precision.toFixed(1)}%`;
+            
+            // Calculate overall score
+            const score = success ? 
+                Math.round(efficiency * 0.3 + precision * 0.7) : 
+                Math.round(precision * 0.3); // Partial credit for failed landing
+            document.getElementById('perfScore').textContent = 
+                `${score}/100`;
+            
+            console.log('Performance Metrics:', { efficiency, precision, score, success });
+        }
+
+        // ============================================
+        // UI CONTROLS
+        // ============================================
+        function updateParameter(param, value) {
+            value = parseFloat(value);
+            
+            switch(param) {
+                case 'mass':
+                    simulation.params.m = value;
+                    document.getElementById('massValue').textContent = value;
+                    break;
+                case 'gravity':
+                    simulation.params.g = value;
+                    document.getElementById('gravityValue').textContent = value;
+                    break;
+                case 'thrust':
+                    simulation.params.T_max = value * 1000;
+                    document.getElementById('thrustValue').textContent = value;
+                    break;
+                case 'altitude':
+                    simulation.params.z0 = value;
+                    simulation.state.z = value;
+                    document.getElementById('altitudeValue').textContent = value;
+                    // Update mission briefing
+                    if (document.getElementById('startAltitude')) {
+                        document.getElementById('startAltitude').textContent = value + 'm';
+                    }
+                    break;
+                case 'velocity':
+                    simulation.params.v0 = value;
+                    simulation.state.v = value;
+                    document.getElementById('velocityValue').textContent = value;
+                    break;
+                case 'target':
+                    simulation.params.target_velocity = value;
+                    document.getElementById('targetValue').textContent = value.toFixed(1);
+                    break;
+                case 'kp':
+                    simulation.params.Kp = value;
+                    document.getElementById('kpValue').textContent = value;
+                    break;
+                case 'ki':
+                    simulation.params.Ki = value;
+                    document.getElementById('kiValue').textContent = value;
+                    break;
+                case 'kd':
+                    simulation.params.Kd = value;
+                    document.getElementById('kdValue').textContent = value;
+                    break;
+            }
+            
+            if (!simulation.running) {
+                drawInitialState();
+            }
+        }
+
+        function selectController(controller) {
+            simulation.params.controller = controller;
+            
+            // Update UI
+            document.querySelectorAll('.controller-option').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelector(`[data-controller="${controller}"]`).classList.add('active');
+            
+            // Show/hide PID gains
+            document.getElementById('pidGains').style.display = 
+                controller === 'pid' ? 'block' : 'none';
+            
+            // Show/hide ML info
+            document.getElementById('mlInfo').style.display = 
+                controller === 'ml' ? 'block' : 'none';
+        }
+
+        function loadPreset(preset) {
+            if (!preset) return;
+            
+            const presets = {
+                earth: { m: 1000, g: 9.81, T_max: 15, z0: 1000, v0: -50, target: -2 },
+                moon: { m: 1000, g: 1.62, T_max: 15, z0: 1000, v0: -50, target: -2 },
+                mars: { m: 1000, g: 3.71, T_max: 15, z0: 1000, v0: -50, target: -2 },
+                heavy: { m: 3000, g: 9.81, T_max: 30, z0: 1500, v0: -60, target: -2 },
+                extreme: { m: 2000, g: 9.81, T_max: 20, z0: 5000, v0: -100, target: -3 }
+            };
+            
+            const p = presets[preset];
+            document.getElementById('massSlider').value = p.m;
+            document.getElementById('gravitySlider').value = p.g;
+            document.getElementById('thrustSlider').value = p.T_max;
+            document.getElementById('altitudeSlider').value = p.z0;
+            document.getElementById('velocitySlider').value = p.v0;
+            document.getElementById('targetSlider').value = p.target;
+            
+            updateParameter('mass', p.m);
+            updateParameter('gravity', p.g);
+            updateParameter('thrust', p.T_max);
+            updateParameter('altitude', p.z0);
+            updateParameter('velocity', p.v0);
+            updateParameter('target', p.target);
+            
+            document.getElementById('presetSelect').value = '';
+        }
+
+        function updateAllDisplays() {
+            updateTelemetry();
+            if (charts.altitude) {
+                charts.altitude.data.labels = [];
+                charts.altitude.data.datasets[0].data = [];
+                charts.altitude.update();
+                charts.velocity.data.labels = [];
+                charts.velocity.data.datasets[0].data = [];
+                charts.velocity.update();
+                charts.thrust.data.labels = [];
+                charts.thrust.data.datasets[0].data = [];
+                charts.thrust.update();
+            }
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            if (simulation.canvas) {
+                simulation.canvas.width = simulation.canvas.offsetWidth;
+                simulation.canvas.height = simulation.canvas.offsetHeight;
+                if (!simulation.running) {
+                    drawInitialState();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
